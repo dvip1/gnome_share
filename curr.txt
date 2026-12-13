@@ -1,18 +1,18 @@
--5  Two consecutive runs of python3 tools/check_live.py passed. GTK showed 42% unplugged, updated to charging, hid readings and actions when the Android app stopped, and restored them on reconnect with selection retained. All 16 automated tests passed. Physical Wi-Fi loss remains untested.
+-5  GnomeShareTest received the exact text and file, and Android alarm playback started and stopped. File delivery needed a temporary payload port mapping. Ring needed temporary Android notification permission. Both changes were restored. See docs/2026-12-12_android-testing.md.
 
--4  GnomeShareTest received the exact text and file, and Android alarm playback started and stopped. File delivery needed a temporary payload port mapping. Ring needed temporary Android notification permission. Both changes were restored. See docs/2026-12-12_android-testing.md.
+-4  The Fedora 45 Podman experiment confirmed core flows without the KDE Connect GUI, initially with a broken dependency graph. See docs/2026-12-13_fedora-podman.md.
 
--3  The Fedora 45 Podman experiment confirmed core flows without the KDE Connect GUI, initially with a broken dependency graph. See docs/2026-12-13_fedora-podman.md.
+-3  Added make build for a local Fedora 45 x86_64 RPM with the upstream service and three device plugins. KDE Connect popup actions are disabled by default. GNOME Share now shows incoming requests in the window. Diagnostics work without the KDE CLI.
 
--2  Added make build for a local Fedora 45 x86_64 RPM with the upstream service and three device plugins. KDE Connect popup actions are disabled by default. GNOME Share now shows incoming requests in the window. Diagnostics work without the KDE CLI.
+-2  Clean DNF installation, rpm verification, 19 tests and two installed peers passed. One visible launcher, matching pairing keys, exact text and file receipt, zero Notify calls and retained trust on session restart. See docs/2026-12-13_backend-rpm.md. Host installation untouched.
 
--1  Clean DNF installation, rpm verification, 19 tests and two installed peers passed. One visible launcher, matching pairing keys, exact text and file receipt, zero Notify calls and retained trust on session restart. See docs/2026-12-13_backend-rpm.md. Host installation untouched.
+-1  Fedora 45 GNOME Wayland VM passed RPM installation, launch, reboot and cold boot with a single relevant launcher and zero direct Notify calls observed at startup. See docs/2026-12-13_gnome-vm.md. Private offline snapshot clean-gnome-share.
 
-X  Fedora 45 GNOME Wayland VM passed RPM installation, launch, reboot and cold boot with a single relevant launcher and zero direct Notify calls observed at startup. See docs/2026-12-13_gnome-vm.md. Private offline snapshot clean-gnome-share.
+X  Headless VM and GnomeShareTest passed key-verified pairing, reboot persistence, live battery and reconnect, outbound text, two-way file bytes, virtual ring, chooser cancellation and offline guard, unpair, cancel and decline. Both guests stopped. See docs/2026-12-13_headless-pair.md.
 
-+1  Test native file chooser, clipboard, notifications and large transfers on Wayland with a verified peer. Check the portal registration warning.
++1  Investigate Android-to-GNOME text. The unlocked, focused GTK reader found no compatible clipboard format. kdeconnectd logged WaylandClipboard initialization failure and Qt fallback.
 
-+2  Pair only a dedicated test AVD with the isolated RPM installation after comparing keys. Verify battery, reconnect, text, file and phone ring with approval for device actions. Leave the Galaxy alone.
++2  Verify a complete send through the native file chooser, larger transfers, physical Wi-Fi loss and hardware audio. Coordinate before actions on personal devices.
 
 +3  Check migration and rollback in a VM. The local RPM explicitly conflicts with Fedora KDE Connect. Preserve existing trust records and user preferences.
 
