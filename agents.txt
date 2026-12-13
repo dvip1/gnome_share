@@ -1,0 +1,28 @@
+# AGENTS.md
+
+> **Ownership:** This file is human-owned. Agents must NEVER edit, delete, or override this file without explicit permission from a human.
+
+## Core Rules
+
+1. **Plan in `./docs` before major changes.**
+   - Before implementing any non-trivial change (new features, architecture shifts, schema changes, or changes spanning 3+ files), write a short design doc in `./docs/`.
+   - File format: `./docs/YYYY-MM-DD_{short-desc}.md` (include goal, approach, and affected files).
+   - Wait for approval if the plan introduces new dependencies or breaking changes.
+
+2. **Log every code change in `./events`.**
+   - After completing any code change, create an event log in `./events/`.
+   - File pattern: `event_{YYYYMMDD_HHMMSS}_{short-desc}.md` (UTC timestamp, lowercase kebab-case description).
+   - Include: timestamp, summary of what changed, why it changed, and list of modified files.
+
+## Guardrails
+
+3. **Keep changes scoped.** Do not refactor unrelated code or rename files outside the requested task.
+4. **Verify before finishing.** Run the project's build, lint, or test commands after code changes and report the result.
+5. **Ask before destructive actions.** Never delete files, drop data, or add new third-party dependencies without asking first.
+
+## Project Context
+- **Stack:** Python 3 with PyGObject, GTK4 and Libadwaita. Use asynchronous GIO calls over the session D-Bus to the existing `kdeconnectd` service. Build and install with Meson. See [architecture](./docs/architecture.md).
+- **Run:** `[command]`
+- **Test:** `[command]`
+- **Docs:** `./docs`
+- **Events:** `./events`

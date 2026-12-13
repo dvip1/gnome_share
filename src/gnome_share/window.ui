@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <menu id="primary">
+    <item>
+      <attribute name="label">About GNOME Share</attribute>
+      <attribute name="action">win.about</attribute>
+    </item>
+  </menu>
+  <menu id="device_menu">
+    <item>
+      <attribute name="label">Unpair Device…</attribute>
+      <attribute name="action">win.unpair</attribute>
+    </item>
+  </menu>
+  <template class="ShareWindow" parent="AdwApplicationWindow">
+    <property name="title">GNOME Share</property>
+    <property name="default-width">860</property>
+    <property name="default-height">580</property>
+    <property name="width-request">320</property>
+    <property name="height-request">360</property>
+    <property name="content">
+      <object class="AdwToastOverlay" id="overlay">
+        <property name="child">
+          <object class="AdwNavigationSplitView" id="split">
+            <property name="min-sidebar-width">245</property>
+            <property name="sidebar-width-fraction">0.33</property>
+            <property name="sidebar">
+              <object class="AdwNavigationPage" id="sidebar">
+                <property name="title">GNOME Share</property>
+                <property name="child">
+                  <object class="AdwToolbarView">
+                    <child type="top">
+                      <object class="AdwHeaderBar">
+                        <child type="start">
+                          <object class="GtkButton">
+                            <property name="icon-name">view-refresh-symbolic</property>
+                            <property name="tooltip-text">Refresh Devices</property>
+                            <property name="action-name">win.refresh</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="GtkMenuButton">
+                            <property name="icon-name">open-menu-symbolic</property>
+                            <property name="tooltip-text">Main Menu</property>
+                            <property name="menu-model">primary</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <property name="content">
+                      <object class="GtkScrolledWindow" id="list_scroll">
+                        <property name="hscrollbar-policy">never</property>
+                      </object>
+                    </property>
+                  </object>
+                </property>
+              </object>
+            </property>
+            <property name="content">
+              <object class="AdwNavigationPage" id="detail">
+                <property name="title">Devices</property>
+                <property name="child">
+                  <object class="AdwToolbarView">
+                    <child type="top">
+                      <object class="AdwHeaderBar">
+                        <child type="end">
+                          <object class="GtkMenuButton" id="options">
+                            <property name="icon-name">view-more-symbolic</property>
+                            <property name="tooltip-text">Device Options</property>
+                            <property name="menu-model">device_menu</property>
+                            <property name="visible">false</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <property name="content">
+                      <object class="GtkScrolledWindow" id="body">
+                        <property name="hscrollbar-policy">never</property>
+                      </object>
+                    </property>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </property>
+      </object>
+    </property>
+    <child>
+      <object class="AdwBreakpoint">
+        <condition>max-width: 660sp</condition>
+        <setter object="split" property="collapsed">true</setter>
+      </object>
+    </child>
+  </template>
+</interface>

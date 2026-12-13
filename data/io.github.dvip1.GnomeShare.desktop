@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=GNOME Share
+Comment=Pair devices and send files with KDE Connect
+Exec=gnome-share
+Icon=io.github.dvip1.GnomeShare
+Terminal=false
+Type=Application
+Categories=GTK;GNOME;Network;FileTransfer;
+Keywords=KDE Connect;Phone;Share;Transfer;

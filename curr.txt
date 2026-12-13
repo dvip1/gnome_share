@@ -1,0 +1,21 @@
+-5  Added tools/check_devices.py. The user ran it on Fedora 45 with GNOME Wayland and KDE Connect 26.12.0.
+
+-4  The CLI, D-Bus and app agreed that one of two known devices was paired and online. The phone reported 100% battery and exposed ring, shareText and shareUrl.
+
+-3  On 12 December 2026, the user's screenshot confirmed that the GTK window loaded correctly. Galaxy A34 5G was connected at 100% battery with all three actions visible. fedora-5060 was offline.
+
+-2  Installed and paired GnomeShareTest (Android 14, KDE Connect 1.37.6) after comparing keys. ADB reverse enables local discovery. See docs/2026-12-12_android-testing.md.
+
+-1  Two consecutive runs of python3 tools/check_live.py passed. GTK showed 42% unplugged, updated to charging, hid readings and actions when the Android app stopped, and restored them on reconnect with selection retained. All 16 automated tests passed. Physical Wi-Fi loss remains untested.
+
+X  GnomeShareTest received the exact text and file, and Android alarm playback started and stopped. File delivery needed a temporary payload port mapping. Ring needed temporary Android notification permission. Both changes were restored. See docs/2026-12-12_android-testing.md.
+
++1  Check the real GTK file chooser on the emulator, including cancellation and disconnect during selection. Simulated callbacks passed. Coordinate before further sends or ringing.
+
++2  Use a spare device or get explicit permission before disturbing the current pairing. Test incoming and outgoing requests, key comparison, cancellation, rejection and unpairing. Simulate disruptive cases first when checking daemon restarts, stale replies and missing plugins.
+
++3  Check actual Wi-Fi loss and recovery separately. The emulator test uses an app restart over ADB.
+
++4  Check narrow-window navigation, Back, keyboard activation and recovery when the service returns. Add regression tests for bugs and preserve the native layout.
+
++5  Verify a per-user install and desktop launcher. Build changes await independent review of docs/2026-12-12_packaging-review.md.

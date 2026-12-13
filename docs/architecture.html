@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GNOME Share · GTK4 client architecture</title>
+<style>
+:root{--ink:#172d46;--blue:#164fa7;--line:#d5e0ed;--mist:#edf5ff;--green:#086450}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:17px/1.6 Cantarell,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main,header{width:min(960px,90%);margin:auto}
+header,nav,.brand{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding:20px 0;font-size:15px}
+.brand{font-size:19px;font-weight:750;gap:10px}
+a{color:var(--blue);text-underline-offset:.2em}
+a:focus-visible{outline:3px solid #e78300}
+h1,h2,h3{line-height:1.13;letter-spacing:-.035em;margin:0}
+h1{font-size:clamp(36px,5.5vw,60px);margin-top:52px}
+h2{font-size:clamp(27px,4vw,35px);margin-bottom:22px}
+h3{font-size:21px;margin:1.4em 0 .5em}
+p,li{max-width:74ch}
+.lead{font-size:21px;max-width:65ch;color:#415873}
+figure{margin:34px 0 0}
+.flow{display:grid;grid-template-columns:2fr 1fr;gap:64px;position:relative}
+.zone{padding:20px;background:var(--mist);border-radius:18px;color:var(--blue)}
+.zone:last-child{background:#dcf5eb;color:var(--green)}
+.zone>strong{display:block;margin-bottom:14px}
+.parts{display:flex;align-items:stretch;gap:34px}
+.part{background:white;padding:17px;flex:1;position:relative;border-radius:9px;box-shadow:0 2px 3px #24395016;font-size:16px}
+.part b{font-size:19px;display:block}
+.part span{color:var(--ink)}
+.parts .part:first-child:after,.bus{position:absolute;top:50%;transform:translateY(-50%);text-align:center;font-size:24px}
+.parts .part:first-child:after{content:'↔';right:-34px;width:34px}
+.bus{width:64px;left:calc((100% - 64px)*2/3);line-height:1.1;top:60%}
+.bus small{display:block;font-size:14px}
+figcaption{font-size:15px;margin:12px 0;color:#415873}
+section{padding:38px 0 22px;margin-top:30px;border-top:1px solid var(--line)}
+code,pre{font: .91em/1.6 "DejaVu Sans Mono",monospace}
+code{color:#164f86;background:#eff5fa;border-radius:4px;padding:1px 4px}
+pre{background:var(--ink);color:#f0f7ff;padding:20px;overflow:auto;border-radius:10px;font-size:14px}
+dl{display:grid;grid-template-columns:27% auto;margin:0}
+dt,dd{padding:15px 0;border-bottom:1px solid var(--line);margin:0}
+dt{font-weight:bold;padding-right:16px}
+li{margin-bottom:12px}
+aside{border-left:4px solid var(--blue);padding:12px 20px;background:var(--mist);margin:22px 0}
+footer{padding:22px 0 52px;font-size:15px}
+@media(max-width:740px){
+.flow{grid-template-columns:1fr;gap:0}.bus{position:static;transform:none;margin:6px auto;font-size:0}.bus:before{content:'↕';font-size:22px}
+.parts{display:grid}.parts .part:first-child:after{content:'↕';right:calc(50% - 17px);top:100%;line-height:34px;transform:none}
+dl{display:block}dt{border:0;padding-bottom:0}dd{padding-top:4px}nav{gap:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}h1{margin-top:32px}
+}
+@media print{nav{display:none}pre{white-space:pre-wrap}figure,li,dd,pre{break-inside:avoid}h2,h3,dt{break-after:avoid}body{font-size:11pt}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#164fa7"/><g stroke="white" stroke-width="2" fill="none"><rect x="6" y="9" width="23" height="16" rx="3"/><path d="M10 29h11"/><rect x="21" y="15" width="11" height="16" rx="2" fill="#164fa7"/><path d="M25 28h3"/></g></svg>GNOME Share</div>
+<nav aria-label="Contents"><a href="#decision">Decision</a><a href="#language">Language</a><a href="#app">Structure</a><a href="#state">State</a><a href="#bus">D-Bus</a><a href="#flows">User flows</a><a href="#build">Build plan</a></nav></header>
+<main>
+<h1>A GTK4 client for KDE Connect</h1>
+<p class="lead">Build one Python application with PyGObject and Libadwaita that talks directly to the existing <strong>kdeconnectd</strong> service. The client exits when its last window closes. The daemon keeps its pairings and continues to handle the phone connection.</p>
+<figure>
+<div class="flow">
+<div class="zone"><strong>GNOME Share process</strong><div class="parts">
+<div class="part"><b>GTK4 views</b><span>Device list, details and user actions</span></div>
+<div class="part"><b>GIO client</b><span>Device model, signals and async calls</span></div>
+</div></div>
+<div class="bus">↔<small>D-Bus</small></div>
+<div class="zone"><strong>Existing service</strong><div class="part"><b>kdeconnectd</b><span>Discovery, pairing, plugins and transfers</span></div></div>
+</div>
+<figcaption>Only the daemon talks to the phone. The two desktop processes communicate over the user’s session bus.</figcaption>
+</figure>
+<section id="decision">
+<h2>What to build and where to stop</h2>
+<p><strong>First release goal.</strong> Open GNOME Share, find a phone, pair it, check its battery, ring it and send it a local file. Reopen the app tomorrow and see the same pairing. A user who already paired through KDE Connect should skip setup entirely.</p>
+<p>The important constraint is the installed daemon’s D-Bus API. A feature belongs in the first release when the app can request it, observe enough state to describe the result honestly and recover from a disconnect. For example, sending a file qualifies even if the only feedback we can offer is “Transfer requested”. A reliable progress bar requires a way to correlate a transfer with progress and completion events.</p>
+<dl>
+<dt>Build now</dt><dd>One foreground window, an adaptive device list, pairing prompts while open, a battery readout and two remote actions. Reuse the daemon’s identity, paired devices and existing plugin settings.</dd>
+<dt>Inherit from KDE</dt><dd>Discovery, trust, networking, incoming files, service activation and any background notifications. Users may see KDE dialogs or an extra launcher if their distribution bundles the full desktop package. Accept that trade-off initially.</dd>
+<dt>Defer</dt><dd>Quick Settings, Nautilus actions, SMS, remote input and GNOME-specific clipboard handling. A new GTK window cannot fix a background service’s access to the Wayland clipboard. Keep these issues independent of basic sharing.</dd>
+</dl>
+<h3>Why use the daemon directly?</h3>
+<p>The CLI is useful for diagnostics. A UI built around repeated CLI calls would need to parse output and keep checking for changes. GIO can subscribe to the same session bus used by the daemon, send typed requests and receive events. Adding a second background process would introduce another lifecycle and another API to maintain.</p>
+<p>A separate implementation such as <a href="https://github.com/GSConnect/gnome-shell-extension-gsconnect">GSConnect</a> or <a href="https://github.com/andyholmes/valent">Valent</a> makes sense if owning the protocol or eliminating KDE dependencies becomes a product goal. For this app, the cost of keeping Qt and KDE libraries installed is preferable to maintaining discovery, trust and transfers ourselves. Test with one desktop backend active to avoid confusing duplicate devices during development.</p>
+<h3>Which existing projects are worth borrowing from?</h3>
+<dl>
+<dt><a href="https://github.com/wardethan2000-eng/phonelink">PhoneRelay</a></dt><dd>Closest documented match. Its README describes a Rust GTK4 client using the daemon’s battery and share interfaces, plus a much broader messaging app. Use its interface list as a cross-check. The Rust modules could not be inspected here, so there is no verified reusable library or reason yet to fork the whole app.</dd>
+<dt><a href="https://github.com/b4j4/indicator-kdeconnect">indicator-kdeconnect</a></dt><dd>Useful precedent for pairing, battery status and sending files outside Plasma. Its 37 forks show historic interest. The upstream repo was archived in 2021. Check any fork against current GTK and daemon versions before adopting code.</dd>
+<dt><a href="https://github.com/andyholmes/gnome-shell-extension-mconnect">MConnect extension</a></dt><dd>The author reports restrictive D-Bus access and high maintenance costs for two backends. That 2018 experience is a reason to test every required operation early and support one backend. It does not establish which operations fail today.</dd>
+</dl>
+<p><strong>Reuse decision.</strong> Start a small client in this repository. Reconsider a fork if a maintained project can already list, pair, ring and share on our target system, handles daemon restarts, has compatible licensing and lets us separate those features from unrelated ones. Fork count alone answers none of those questions.</p>
+</section>
+<section id="language">
+<h2>Why Python is the default</h2>
+<p>Earlier, Rust looked attractive because PhoneRelay might provide a reusable client. Without that evidence, I’d choose Python for the first shippable version. The workload consists mainly of a small device list, occasional signals and user actions. Use type annotations for the client API and keep the variant conversion code in one place.</p>
+<pre>Send a 5 GB video
+
+Python callback  →  target ID + file URI
+GIO / D-Bus      →  a small method call
+kdeconnectd      →  opens the file and transfers its contents
+Phone            →  receives the data</pre>
+<p>The file bytes never pass through Python in this design. <a href="https://pygobject.gnome.org/">PyGObject</a> calls native GTK, Libadwaita and GIO libraries. GTK handles layout and drawing. Python still runs custom callbacks, converts values and updates the model. Interpreter startup, memory and frequent callbacks can matter.</p>
+<dl>
+<dt>Python + PyGObject</dt><dd>Fast to iterate on. Use GIO’s asynchronous APIs on the GLib main loop. Avoid synchronous calls, file reads and repeated whole-list rebuilds on the <a href="https://pygobject.gnome.org/guide/threading.html">GTK thread</a>. No separate asyncio loop is needed here.</dd>
+<dt>Rust + gtk-rs</dt><dd>Prefer this if the team values compile-time checks and native deployment enough to accept more build and ownership work. Use gtk4-rs, libadwaita bindings and gio-rs with the same boundaries. A Rust UI still has to handle stale replies and partial plugin support.</dd>
+<dt>Vala or C</dt><dd>Vala offers typed D-Bus declarations and compiles to C. C gives direct access to GNOME APIs. Both are viable if the team already maintains that stack. Neither changes which methods KDE exposes.</dd>
+</dl>
+<p><strong>Measure before switching.</strong> Compare cold and warm time to first window, time to first device, idle memory and responsiveness during a real transfer. Measure the app separately from the daemon. Simulate a slow reply. If the window freezes, fix blocking work first. Consider Rust if profiling still attributes an unacceptable cost to Python or a verified library removes substantial work.</p>
+</section>
+<section id="app">
+<h2>Keep the client small</h2>
+<p>Use Meson to install the Python modules, GTK templates, desktop entry and GSettings schema. GIO already handles D-Bus on GTK’s event loop. This keeps the app to one process with no polling loop, CLI parsing or extra service to install.</p>
+<dl>
+<dt>app.py</dt><dd>Own one <code>Adw.Application</code> and one <code>ConnectClient</code>. Start the client on first activation. Cancel outstanding reads and disconnect subscriptions on shutdown. Leave daemon startup and lifetime to the system package.</dd>
+<dt>client.py</dt><dd>Wrap <code>Gio.DBusProxy</code> calls and translate replies into device updates. Keep bus names, object paths, variant signatures and version differences here. Expose operations such as <code>pair(id)</code>, <code>ring(id)</code> and <code>send_file(id, file)</code>.</dd>
+<dt>device.py</dt><dd>Represent each device as a GObject with an immutable ID, display name, reachability, pairing state, available actions and optional battery data. Store these in a <code>Gio.ListStore</code> with an ID lookup for updates. The daemon owns persistent state.</dd>
+<dt>window.py + .ui</dt><dd>Use an <code>Adw.NavigationSplitView</code> with a device list and a detail page. Bind properties to widgets and expose actions through <code>Gio.SimpleAction</code>. Keep the selection by ID across list updates. On narrow windows, open details as a separate page.</dd>
+</dl>
+<p>Start with one concrete client. A test double can expose the same small set of operations. Introduce additional backend abstractions only if a second implementation becomes necessary.</p>
+</section>
+<section id="state">
+<h2>How state reaches the window</h2>
+<p>The client owns a single collection of live devices. Both the sidebar and the detail view observe the same objects. A button submits an intent with an explicit device ID. Only daemon observations change durable facts such as whether the phone is paired.</p>
+<pre>window.py     user clicks Ring
+    ↓         ring(device_id)
+client.py     check current device, capability and pending call
+    ↓         async D-Bus request
+kdeconnectd   method reply or error
+    ↓
+client.py     clear pending flag if this device is still current
+    ↓         GObject property notification
+window.py     update action sensitivity and show any error</pre>
+<h3>Small public interface</h3>
+<p>These are proposed application types. Only the client knows the KDE object paths. Keep the D-Bus adapter inside <code>client.py</code> until it becomes large enough to extract.</p>
+<pre>ConnectClient
+  status          starting | ready | unavailable
+  devices         Gio.ListStore of Device
+  start(), close(), retry()
+  request_pair(id), accept_pair(id), cancel_pair(id), unpair(id)
+  ring(id), send_file(id, file)
+  action_failed(id, action, reason)      # local signal
+
+Device
+  id, name, reachable, paired
+  request         none | incoming | outgoing
+  battery         unknown | (percent, charging)
+  capabilities    subset of {battery, ring, share}
+  pending         set of in-flight actions</pre>
+<p>Derive action sensitivity in one place. For example, enable Send only when the service is ready, the phone is paired and reachable, the share method exists and no send request is pending for that device. A pending method call ends when the daemon replies. A transfer may continue long afterward.</p>
+<dl>
+<dt>Starting</dt><dd>Show the window immediately and a loading indicator while proxies initialize. Avoid flashing an empty-device message before the first snapshot.</dd>
+<dt>Unavailable</dt><dd>Explain whether the service could not start or access was denied. Offer Retry. Keep a separate diagnostic for a running daemon whose API is incompatible.</dd>
+<dt>Ready, empty</dt><dd>Suggest opening KDE Connect on the phone and checking that both devices are on the same network. Refresh the list on demand. A list refresh alone does not trigger network discovery.</dd>
+<dt>Nearby</dt><dd>Offer Pair for a reachable, unpaired phone. Incoming requests show Accept and Decline. Outgoing requests show Waiting and Cancel. Clear stale prompts when the request disappears.</dd>
+<dt>Paired, offline</dt><dd>Retain the row and selection. Show Offline and suppress live readings. Restore actions only after reconnecting and checking plugins.</dd>
+<dt>Paired, online</dt><dd>Show supported actions independently. Failure of the battery plugin leaves file sharing usable. If no actions are available, explain that the relevant plugins may be disabled or unsupported.</dd>
+</dl>
+<h3>Who stores what?</h3>
+<p>The daemon owns certificates, pairing records, plugin configuration and transfer jobs. GNOME Share keeps proxies, verification keys and pending requests in memory. Save only local UI preferences such as window size using GSettings. Avoid logging file URIs, pairing keys and message content. Do not edit KDE configuration files.</p>
+</section>
+<section id="bus">
+<h2>Map the session bus</h2>
+<p>Use the well-known name <code>org.kde.kdeconnect</code>. The following map comes from upstream source. Verify the installed version before hard-coding signatures. Each linked interface points to its declaration.</p>
+<dl>
+<dt><a href="https://github.com/KDE/kdeconnect-kde/blob/master/core/daemon.h">Daemon</a></dt>
+<dd><code>org.kde.kdeconnect.daemon</code> at <code>/modules/kdeconnect</code>. Call <code>devices(false, false)</code> to include offline and unpaired devices. Reconcile the list on <code>deviceListChanged</code>.</dd>
+<dt><a href="https://github.com/KDE/kdeconnect-kde/blob/master/core/device.h">Device</a></dt>
+<dd><code>org.kde.kdeconnect.device</code> at <code>/modules/kdeconnect/devices/&lt;id&gt;</code>. Read name, pairing and reachability. Watch <code>pairStateChanged</code>, <code>reachableChanged</code>, <code>nameChanged</code> and <code>pluginsChanged</code>. Refresh affected properties when a signal arrives.</dd>
+<dt><a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/battery/batteryplugin.h">Battery</a></dt>
+<dd><code>org.kde.kdeconnect.device.battery</code> exposes <code>hasBattery</code>, <code>charge</code> and <code>isCharging</code>. Read the initial values and listen for <code>refreshed</code>. Hide unknown readings so an unavailable battery never appears empty.</dd>
+<dt><a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/findmyphone/findmyphoneplugin.h">Find my phone</a></dt>
+<dd><code>org.kde.kdeconnect.device.findmyphone</code> offers <code>ring()</code>. Disable the action while a request is pending.</dd>
+<dt><a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/share/shareplugin.h">Share</a></dt>
+<dd><code>org.kde.kdeconnect.device.share</code> offers <code>shareUrl(string)</code> and <code>shareUrls(string[])</code>. Start with a single local file. A successful method reply confirms the call returned. Delivery requires separate evidence.</dd>
+</dl>
+<h3>What goes over the wire</h3>
+<p>Let <code>D</code> be the device path above. These are the upstream plugin object suffixes and GIO tuple shapes to verify. An empty argument list can be passed as <code>None</code> in PyGObject.</p>
+<pre>Daemon             devices          (bb) → (as)
+D                  requestPairing   ()   → ()
+D                  loadedPlugins    ()   → (as)
+D/battery          refreshed        (bi)    signal
+D/findmyphone      ring             ()   → ()
+D/share            shareUrl         (s)  → ()</pre>
+<p>For example, <code>(bb)</code> contains two booleans and <code>(as)</code> contains one array of strings. Use <code>GLib.Variant("(s)", (file.get_uri(),))</code> for a single URL. Read properties using the proxy cache or <code>org.freedesktop.DBus.Properties.GetAll</code>. Treat plugin-specific signals as refresh triggers even if no standard property change arrives.</p>
+<p>Check the object paths in KDE’s <a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/battery/batteryplugin.cpp">battery</a>, <a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/findmyphone/findmyphoneplugin.cpp">find-my-phone</a> and <a href="https://github.com/KDE/kdeconnect-kde/blob/master/plugins/share/shareplugin.cpp">share</a> implementations. Cache capability checks for the current connection. Avoid introspecting the whole tree on every click.</p>
+<h3>Connect without losing updates</h3>
+<ol>
+<li>Create the daemon proxy asynchronously, allowing normal bus activation. Watch its name owner. Show a distinct service-unavailable page with installation guidance and Retry if activation fails.</li>
+<li>Subscribe to list changes before requesting the initial snapshot. If a change arrives during a read, schedule one more reconciliation. Diff by device ID and dispose of removed proxies.</li>
+<li>Subscribe to device signals before reading properties. For reachable, paired devices, check <code>loadedPlugins()</code> and resolve the exported plugin objects under the device. Verify their interfaces and methods before enabling actions. Recheck on plugin or connectivity changes.</li>
+<li>When the owner disappears, disable actions, cancel calls and discard old proxies. Tag requests with an owner generation so late replies cannot overwrite new state. Rebuild from a fresh snapshot when the owner returns.</li>
+</ol>
+<aside><strong>Keep pairing and reachability independent.</strong> A paired phone can be offline. Keep it visible, hide stale battery data and disable actions that need a live connection. An empty device list means the daemon replied successfully.</aside>
+</section>
+<section id="flows">
+<h2>What happens when you click?</h2>
+<h3>Pair a phone</h3>
+<p>For a reachable, unpaired phone, call <code>requestPairing()</code> once. Show a waiting state and the daemon’s verification key when available. Ask the user to compare the key on both devices. For incoming requests, offer <code>acceptPairing()</code> or <code>cancelPairing()</code>. Only show “Paired” after the daemon reports <code>isPaired</code>. Clear pending UI on rejection, expiry or disconnect. Confirm before calling <code>unpair()</code>.</p>
+<h3>Send a file</h3>
+<p>Capture the target ID when the file chooser opens. Use <code>Gtk.FileDialog</code> asynchronously. On selection, check that the file is local and readable and that the same target still supports sharing. Pass <code>Gio.File.get_uri()</code> to the share plugin. The daemon reads the file and handles the transfer.</p>
+<p>Dismiss a cancelled chooser quietly. If the device disappeared, explain why sending is unavailable. On a timeout, say “Couldn’t confirm the send request” and leave retry to the user. Automatic retries could send duplicates.</p>
+<h3>Handle races and errors</h3>
+<p>Suppose phone A disconnects while the chooser is open and the user selects B. The chooser callback still belongs to A. If A is unavailable or its proxy has been replaced, cancel the send and ask the user to select the target again. Never redirect the file to B.</p>
+<dl>
+<dt>Old reply</dt><dd>Capture the service generation and device object with each call. On completion, finish the call, then discard its result if either changed. Serialize refreshes per device so an earlier read cannot replace a newer one.</dd>
+<dt>Unknown method</dt><dd>Recheck that plugin once and disable the affected action if absent. If the root device-list method is missing, report an incompatible daemon version.</dd>
+<dt>No reply</dt><dd>Use bounded timeouts. Retry reads on the next refresh. Avoid automatically repeating side effects such as ringing, pairing or sending. Cancelling a local wait cannot undo a request the daemon already received.</dd>
+<dt>Window closed</dt><dd>Cancel outstanding client work, release proxies and disconnect signals. Test that an already accepted transfer continues. Do not quit the external daemon.</dd>
+</dl>
+<h3>Leave background features alone</h3>
+<p>Let the installed daemon handle incoming files, notifications and clipboard behavior according to its settings. Keep GNOME Shell extensions, Wayland workarounds, SMS history and plugin configuration dialogs outside the first release. The frontend inherits the daemon’s desktop compatibility limits.</p>
+</section>
+<section id="build">
+<h2>Build a working slice first</h2>
+<p>Start with a native package and the distribution’s KDE Connect dependency. This gives the host daemon access to ordinary local files selected by the app. Before distributing a Flatpak, verify session bus permissions and whether the host daemon can open files selected through the portal.</p>
+<h3>Inspect the installed daemon</h3>
+<p>Run these in a desktop session with KDE Connect installed. The first command may activate the daemon. The second prints device IDs.</p>
+<pre>service=org.kde.kdeconnect
+root=/modules/kdeconnect
+gdbus introspect --session --dest "$service" --object-path "$root"
+gdbus call --session --dest "$service" --object-path "$root" \
+  --method org.kde.kdeconnect.daemon.devices false false</pre>
+<p>Substitute a paired, connected device ID below. Record plugin paths and method signatures for the target distribution. Monitor changes while the phone disconnects and reconnects.</p>
+<pre>id='REPLACE_WITH_DEVICE_ID'
+gdbus introspect --session --dest "$service" \
+  --object-path "$root/devices/$id" --recurse
+gdbus monitor --session --dest "$service"</pre>
+<h3>Decide feasibility before building the full UI</h3>
+<p>On the first target distribution, record the desktop session, KDE Connect package version, phone app version and introspected methods. Keep a sanitized snapshot as a test fixture. Check both an already paired phone and a fresh pairing. The first milestone is a minimal window showing the device name and a live battery update.</p>
+<p><strong>Go ahead</strong> if the daemon can enumerate devices, complete pairing, ring and send a local file without requiring a Plasma session. If pairing requires an external dialog, document that dependency or let users pair with KDE Connect initially. If sharing fails, reproduce with KDE’s own client and compare the URI and plugin state before changing languages or replacing the backend.</p>
+<h3>Implementation order and acceptance checks</h3>
+<ol>
+<li><strong>Read-only device list.</strong> Compare IDs with the command above. Test zero devices, duplicate names, a paired offline phone and a daemon restart. Confirm the window remains responsive.</li>
+<li><strong>Pairing and details.</strong> Exercise both pairing directions, cancellation and expiry. Check that battery changes appear without reopening the page and unsupported features stay hidden.</li>
+<li><strong>Ring and send.</strong> Verify the phone actually rings and receives a file with spaces in its name. Disconnect during file selection and check that switching devices never redirects the transfer.</li>
+<li><strong>Regression tests.</strong> Use a fake service on a private test bus to simulate delayed replies, lost ownership and disappearing plugins. Run a final smoke test with a real phone and record the daemon version.</li>
+</ol>
+</section>
+<footer>GNOME Share · Proposed architecture · 12 December 2026<br>KDE interface references reflect upstream source. Project comparisons use published documentation. Live session behavior still needs verification.</footer>
+</main>
+</body></html>
