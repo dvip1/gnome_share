@@ -13,4 +13,4 @@ configure_file(
 install_data('data/' + app_id + '.desktop', install_dir: get_option('datadir') / 'applications')
 install_data('data/' + app_id + '.svg', install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps')
 test('client', python, args: ['-m', 'unittest', 'discover', '-s', meson.project_source_root() / 'tests'],
-     env: {'PYTHONPATH': meson.project_source_root() / 'src'})
+     env: {'PYTHONPATH': (meson.project_source_root() / 'src') + ':' + meson.project_source_root()})
