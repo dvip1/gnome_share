@@ -3,6 +3,8 @@
 Pair an Android phone with GNOME, check its battery, ring it, and share
 text and files through KDE Connect. Licensed under GPL-3.0-or-later.
 
+![GNOME Share showing a connected Galaxy A34 5G, its battery level, and actions to send files, share text, and ring the phone](docs/gnome-share.png)
+
 ## Run from the checkout
 
 On Fedora GNOME, use system Python with `python3-gobject`, `gtk4` and
