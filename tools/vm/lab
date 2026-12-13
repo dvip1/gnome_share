@@ -1,0 +1,87 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dedicated Fedora 45 guest. No system libvirt connection or shared directory.
+set -euo pipefail
+umask 077
+root=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$root/build/vm"
+cd "$root/build/vm"
+image=Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2
+manifest=Fedora-Cloud-45-1.4-x86_64-CHECKSUM
+url=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images
+port=22545
+
+verify() {
+    gpg --dearmor < /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary > fedora.gpg
+    gpgv --keyring "$PWD/fedora.gpg" CHECKSUM
+    hash=$(awk -v name="($image)" '$1=="SHA256" && $2==name {print $4}' CHECKSUM)
+    printf '%s  base.qcow2\n' "$hash" | sha256sum --check -
+}
+
+guest() {
+    ssh -F /dev/null -o IdentitiesOnly=yes -i ./key -o BatchMode=yes \
+        -o ConnectTimeout=5 -o UserKnownHostsFile="$PWD/known_hosts" \
+        -o StrictHostKeyChecking=yes -p "$port" fedora@127.0.0.1 "$@"
+}
+
+case ${1:-} in
+    prepare)
+        [[ ! -e desktop.qcow2 ]] || { echo 'Guest disk already exists.' >&2; exit 1; }
+        [[ -f CHECKSUM ]] || curl -fLsS --retry 3 "$url/$manifest" -o CHECKSUM
+        if [[ ! -f base.qcow2 ]]; then
+            curl -fL --retry 3 -C - "$url/$image" -o base.part
+            mv base.part base.qcow2
+        fi
+        verify
+        for key in key guest-host; do
+            [[ -f $key ]] || ssh-keygen -q -t ed25519 -N '' -f "$key" -C gnome-share-lab
+        done
+        printf '[127.0.0.1]:%s %s\n' "$port" "$(cat guest-host.pub)" > known_hosts
+        printf 'instance-id: gnome-share-45\nlocal-hostname: gnome-share-lab\n' > meta-data
+        cat > user-data <<CONFIG
+#cloud-config
+ssh_pwauth: false
+disable_root: true
+ssh_authorized_keys:
+  - $(cat key.pub)
+ssh_keys:
+  ed25519_private: |
+$(sed 's/^/    /' guest-host)
+  ed25519_public: $(cat guest-host.pub)
+CONFIG
+        xorriso -as mkisofs -V cidata -J -R -o seed.iso user-data meta-data
+        qemu-img create -f qcow2 -F qcow2 -b base.qcow2 desktop.qcow2 30G
+        ;;
+    start)
+        [[ -f desktop.qcow2 && -f seed.iso ]]
+        case ${2:-} in
+            "") display=none ;;
+            --window) display=gtk ;;
+            *) echo "Expected start [--window]" >&2; exit 2 ;;
+        esac
+        exec qemu-system-x86_64 -name gnome-share-lab -machine q35,accel=kvm \
+            -cpu host -smp 2 -m 4096 -device virtio-rng-pci \
+            -drive file=desktop.qcow2,format=qcow2,if=virtio \
+            -drive file=seed.iso,media=cdrom,readonly=on,format=raw \
+            -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$port-:22 \
+            -vga virtio -display "$display" -device qemu-xhci -device usb-tablet \
+            -serial file:console.log -monitor unix:monitor.sock,server=on,wait=off \
+            -pidfile vm.pid
+        ;;
+    ssh) shift; guest "$@" ;;
+    provision)
+        guest 'sudo bash -se' < "$root/tools/vm/desktop.sh"
+        ;;
+    install)
+        rpmfile="${2:?provide a local GNOME Share RPM}"
+        cd "$root"
+        rpmfile=$(realpath "$rpmfile")
+        cd build/vm
+        guest 'cat > "$HOME/gnome-share.rpm" && sudo dnf -y --setopt=max_parallel_downloads=12 install "$HOME/gnome-share.rpm" && sudo dnf check' < "$rpmfile"
+        ;;
+    check)
+        guest 'sudo -u tester env XDG_RUNTIME_DIR=/run/user/$(id -u tester) systemd-run --user --pipe --wait --collect python3 -' < "$root/tools/vm/check.py"
+        ;;
+    stop) guest 'sudo systemctl poweroff' ;;
+    *) echo "Usage: $0 prepare|start [--window]|provision|install RPM|check|ssh [command]|stop" >&2; exit 2 ;;
+esac
