@@ -107,7 +107,10 @@ class ClientTest(unittest.TestCase):
 
 class ModelTest(unittest.TestCase):
     def test_pairing_direction(self):
-        incoming = Device("a", "Phone", incoming=True)
+        waiting = Device("a", "Phone", incoming=True)
+        self.assertFalse(waiting.allows("acceptPairing"))
+        self.assertTrue(waiting.allows("cancelPairing"))
+        incoming = Device("a", "Phone", incoming=True, key="123456")
         outgoing = Device("b", "Phone", outgoing=True)
         self.assertTrue(incoming.allows("acceptPairing"))
         self.assertFalse(outgoing.allows("acceptPairing"))

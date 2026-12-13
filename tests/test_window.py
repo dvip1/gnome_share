@@ -27,3 +27,21 @@ class TemplateTest(unittest.TestCase):
         for row in window.rows.values():
             window._select(row.get_parent(), row)
             self.assertEqual(window.selected, row.device_id)
+
+    @unittest.skipUnless(Gdk.Display.get_default(), "Needs a graphical session")
+    def test_pairing_prompt(self):
+        Adw.init()
+        window = Window(None, DemoClient, True)
+        self.addCleanup(window.destroy)
+        prompt = window.requests["request"]
+        self.assertEqual(window.selected, "mobile")
+        window.render()
+        self.assertIs(window.requests["request"], prompt)
+        prompt.emit("button-clicked")
+        self.assertEqual(window.selected, "request")
+        self.assertTrue(window.split.get_show_content())
+        window.client.perform("request", "cancelPairing")
+        self.assertFalse(window.requests)
+        window.selected = "mobile"
+        prompt.emit("button-clicked")
+        self.assertEqual(window.selected, "mobile")

@@ -50,6 +50,7 @@ class Window(Adw.ApplicationWindow):
         self.previous_list = None
         self.previous_detail = None
         self.rows = {}
+        self.requests = {}
         self.closed = False
         self.client = client_type(self.render, self.notify_user)
         if demo:
@@ -100,12 +101,33 @@ class Window(Adw.ApplicationWindow):
             row.get_parent().select_row(row)
         self._detail(self.client.devices.get(self.selected))
 
+        self._pairing_prompts(devices)
+
+    def _pairing_prompts(self, devices):
+        incoming = {d.id for d in devices if d.incoming and d.reachable and not d.paired}
+        for device_id in self.requests.keys() - incoming:
+            self.requests.pop(device_id).dismiss()
+        for device in devices:
+            if device.id not in incoming or device.id in self.requests:
+                continue
+            prompt = Adw.Toast(title=f"Pairing request from {device.name}", use_markup=False,
+                               button_label="Review", timeout=8)
+            prompt.connect("button-clicked", self._review_request, device.id)
+            self.requests[device.id] = prompt
+            self.overlay.add_toast(prompt)
+
+    def _review_request(self, prompt, device_id):
+        row = self.rows.get(device_id)
+        if row and self.requests.get(device_id) is prompt:
+            row.get_parent().select_row(row)
+            self._select(row.get_parent(), row)
+
     def _sidebar(self, devices):
         self.rows.clear()
         if not devices:
             status = self.client.status
             page = Adw.StatusPage(
-                title="KDE Connect" if status else "No Devices Found",
+                title="Device Service" if status else "No Devices Found",
                 description=status or "Open KDE Connect on your phone and join the same Wi-Fi network.",
                 icon_name="network-offline-symbolic" if status else "phone-symbolic",
             )
@@ -164,7 +186,7 @@ class Window(Adw.ApplicationWindow):
         summary.add(row)
         content.append(summary)
         if not device.reachable:
-            content.append(Gtk.Label(label="Open KDE Connect on this device to reconnect.",
+            content.append(Gtk.Label(label="Open KDE Connect on the other device to reconnect.",
                                      wrap=True, css_classes=["dim-label"]))
         elif not device.paired:
             content.append(self._pairing(device))
@@ -187,7 +209,9 @@ class Window(Adw.ApplicationWindow):
                                 wrap_mode=Pango.WrapMode.CHAR, css_classes=["monospace"], margin_bottom=16)
                 group.add(key)
             add("Decline" if device.incoming else "Cancel", "cancelPairing")
-            if device.incoming:
+            if not device.key:
+                group.set_description("Waiting for a verification key…")
+            if device.allows("acceptPairing"):
                 add("Accept", "acceptPairing", "suggested-action")
         else:
             group.set_description("Send a pairing request to connect to this device.")
@@ -204,7 +228,7 @@ class Window(Adw.ApplicationWindow):
                 row.connect("activated", lambda _, action=method: self._activate(device, action))
                 group.add(row)
         if not device.capabilities:
-            group.set_description("No supported actions. Check the enabled KDE Connect plugins.")
+            group.set_description("No supported actions. Check the plugins on the other device.")
         return group
 
     def _activate(self, device, action):
@@ -243,7 +267,7 @@ class Window(Adw.ApplicationWindow):
         if self.closed:
             return
         if self.client.owner != owner:
-            self.notify_user("KDE Connect restarted. Choose the file again.")
+            self.notify_user("The device service restarted. Choose the file again.")
             return
         if (info.get_file_type() != Gio.FileType.REGULAR
                 or not info.get_attribute_boolean("access::can-read")):

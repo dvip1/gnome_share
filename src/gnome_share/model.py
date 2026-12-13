@@ -34,7 +34,7 @@ class Device:
         if self.paired:
             return action in self.capabilities
         if self.incoming:
-            return action in {"acceptPairing", "cancelPairing"}
+            return action == "cancelPairing" or (action == "acceptPairing" and bool(self.key))
         if self.outgoing:
             return action == "cancelPairing"
         return action == "requestPairing"

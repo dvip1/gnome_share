@@ -21,7 +21,7 @@ class Client:
         self.notify = notify
         self.devices: dict[str, Device] = {}
         self.pending: set[str] = set()
-        self.status = "Starting KDE Connect…"
+        self.status = "Starting device service…"
         self.watch = None
         self.bus = None
         self.owner = None
@@ -33,7 +33,7 @@ class Client:
 
     def start(self):
         self.close()
-        self.status = "Starting KDE Connect…"
+        self.status = "Starting device service…"
         self.changed()
         self.watch = Gio.bus_watch_name(
             Gio.BusType.SESSION, SERVICE, Gio.BusNameWatcherFlags.AUTO_START,
@@ -62,7 +62,7 @@ class Client:
 
     def _vanished(self, bus, name):
         self._reset()
-        self.status = ("KDE Connect is unavailable. Check that it is installed and running."
+        self.status = ("The device service is unavailable. Try starting it again."
                        if bus else "Cannot access the desktop session bus.")
         self.changed()
 
@@ -129,7 +129,7 @@ class Client:
     def _listed(self, result, error):
         self.status = ""
         if error or not result or not isinstance(result[0], list):
-            self.status = "Could not read devices. Check the KDE Connect service and version."
+            self.status = "Could not read devices. Try restarting the device service."
             self._publish({})
             return
         ids = set(result[0])
