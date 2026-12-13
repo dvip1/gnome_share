@@ -7,6 +7,7 @@ from . import APP_ID, packet
 from .commands import CommandError
 from .preferences import DraftDialog, clipboard_dialog
 from .model import Device
+from .sync import send_clipboard
 
 ICONS = {"tablet": "tablet", "desktop": "computer", "laptop": "computer",
          "tv": "video-display"}
@@ -48,6 +49,7 @@ class Window(Adw.ApplicationWindow):
 
     def __init__(self, app, client_type, demo):
         super().__init__(application=app)
+        self.demo = demo
         self.selected = None
         self.previous_list = None
         self.previous_detail = None
@@ -289,6 +291,13 @@ class Window(Adw.ApplicationWindow):
                 row.add_prefix(icon(image))
                 row.connect("activated", lambda _, action=method: self._activate(device, action))
                 group.add(row)
+        if not self.demo and device.allows("shareText"):
+            row = Adw.ActionRow(title="Send Clipboard Text", activatable=True,
+                                subtitle="Share the text currently copied on this computer.")
+            row.add_prefix(icon("edit-copy"))
+            row.connect("activated", lambda _: send_clipboard(
+                self.client, self.get_display().get_clipboard(), device.id))
+            group.add(row)
         if not device.capabilities:
             group.set_description("No supported actions. Check the plugins on the other device.")
         return group
