@@ -1,6 +1,6 @@
 # GNOME Share packaging and backend review
 
-**Status** — The [Fedora Podman experiment](2026-12-13_fedora-podman.md) established that the existing service works for core desktop flows after removing the main package. A clean RPM split, GNOME login and reduced-install Android testing remain open. Build edits are deferred. See the [architecture](architecture.md) and [Android test setup](2026-12-12_android-testing.md).
+**Status** — The [Fedora Podman experiment](2026-12-13_fedora-podman.md) led to a [local single-launcher RPM](2026-12-13_backend-rpm.md). The local build bundles selected, version-matched Fedora binaries. A Fedora-maintained split remains the long-term recommendation. GNOME login and reduced-install Android testing remain open.
 
 ## Product goal
 
@@ -28,7 +28,7 @@ rpm -ql kde-connect-libs | grep /plugins/kdeconnect/
 3. If necessary, propose optional desktop components to KDE upstream. Keep the default build unchanged. Seek upstream ownership of the build configuration and distro ownership of the packages. A build switch alone cannot change dependencies in already published packages.
 4. Consider a GSConnect adapter only if a small read-only prototype confirms adequate coverage and maintainers can support the additional API. It would serve existing GSConnect users. It would still require a separate service on a fresh install.
 
-A private bundled daemon would add update, security, licensing and conflict-management work. A permanent fork or independent protocol implementation would impose even more maintenance. Defer both. Evaluate native packages first. A Flatpak frontend would still need host service access, scoped D-Bus permissions and proof that the daemon can read portal-selected files.
+A private bundled daemon would add update, security, licensing and conflict-management work. A permanent fork or independent protocol implementation would impose even more maintenance. The local build accepts responsibility for pinned updates while evaluating native packaging. Avoid a protocol fork. A Flatpak frontend would still need host service access, scoped D-Bus permissions and proof that the daemon can read portal-selected files.
 
 ## Proposed service selection if a second backend is added
 

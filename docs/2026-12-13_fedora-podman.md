@@ -2,7 +2,7 @@
 
 ## Goal
 
-Evaluate Path A, a GNOME frontend using the upstream KDE Connect service with a single visible launcher on a fresh Fedora install. Keep build edits deferred.
+Evaluate Path A, a GNOME frontend using the upstream KDE Connect service with a single visible launcher on a fresh Fedora install. This first experiment preceded the [local RPM and clean-install lab](2026-12-13_backend-rpm.md).
 
 ## Approach
 

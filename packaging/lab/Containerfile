@@ -1,0 +1,4 @@
+FROM registry.fedoraproject.org/fedora:45
+COPY gnome-share-*.rpm /tmp/
+RUN dnf -y install /tmp/gnome-share-*.rpm && dnf check && \
+    dnf -y install xorg-x11-server-Xvfb dbus-daemon

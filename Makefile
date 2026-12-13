@@ -4,3 +4,8 @@ build:
 
 test:
 	PYTHONPATH=src python3 -m unittest discover -s tests
+
+.PHONY: integration
+integration: build
+	podman build -f packaging/lab/Containerfile -t localhost/gnome-share-test:45 dist
+	bash packaging/lab/test.sh localhost/gnome-share-test:45

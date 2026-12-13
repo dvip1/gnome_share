@@ -66,4 +66,4 @@ The desktop advertised all three methods even when Android ignored the ring requ
 
 The temporary TCP 1739 mapping was removed and notifications were restored to disabled. Only the normal ADB reverse mapping on 1717 remained. CLI, D-Bus and app agreed on two paired online devices out of three known. The 16 tests and live battery/reconnect check passed again. Simulated chooser dismissal and an offline target at file validation both produced no send. A real disconnect during the native chooser remains untested.
 
-For packaging review see [the deferred proposal](2026-12-12_packaging-review.md). Keep future testing independent of build experiments.
+The [local RPM](2026-12-13_backend-rpm.md) omits the KDE CLI. Discovery now uses the daemon’s forceOnNetworkChange method and check_devices.py skips the CLI comparison when unavailable. The Android results above used the full Fedora installation.
