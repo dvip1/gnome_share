@@ -13,3 +13,7 @@ Run the test suite, audit the artifact, install with normal DNF resolution on cl
 ## Affected files
 
 Makefile, packaging assets, validation scripts, README, project status and event logs. No new third-party software outside the existing Fedora, KDE Connect and GNOME stack.
+
+## Diagnostics
+
+The packaged system lacks kdeconnect-cli. Use the same daemon refresh call in tools/droid.py and make that CLI an optional cross-check in tools/check_devices.py. Add offline tests for both paths and include the test imports in the build archive. Keep ADB and diagnostic tools outside the installed application.

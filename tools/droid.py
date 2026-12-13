@@ -39,16 +39,19 @@ def discover():
     import ast
     import socket
 
-    identity = subprocess.check_output([
+    daemon = [
         "gdbus", "call", "--session", "--dest", "org.kde.kdeconnect",
         "--object-path", "/modules/kdeconnect", "--method",
-        "org.kde.kdeconnect.daemon.selfId"], text=True, timeout=5)
+    ]
+    identity = subprocess.check_output(daemon + ["org.kde.kdeconnect.daemon.selfId"],
+                                       text=True, timeout=5)
     local_id, = ast.literal_eval(identity)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind(("255.255.255.255", 1716))
         listener.settimeout(6)
-        subprocess.run(["kdeconnect-cli", "--refresh"], capture_output=True,
+        subprocess.run(daemon + ["org.kde.kdeconnect.daemon.forceOnNetworkChange"],
+                       capture_output=True,
                        timeout=8, check=True)
         for _ in range(12):
             packet = json.loads(listener.recv(16384))

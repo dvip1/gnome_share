@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Compare paired, reachable devices across three read-only desktop queries."""
+"""Compare paired, reachable devices via D-Bus, the app and optionally the CLI."""
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -66,6 +67,9 @@ def main():
     results = []
     for name, query in [("cli", cli_devices), ("dbus", bus_devices),
                         ("app", lambda: app_devices(report))]:
+        if name == "cli" and not shutil.which("kdeconnect-cli"):
+            report[name] = "not installed"
+            continue
         try:
             ids = query()
             report[name] = len(ids) if ids is not None else "unavailable"
@@ -76,7 +80,7 @@ def main():
 
     if None in results:
         report["result"] = "incomplete"
-    elif results[0] != results[1] or results[1] != results[2]:
+    elif any(ids != results[0] for ids in results[1:]):
         report["result"] = "mismatch"
     else:
         report["result"] = "match" if results[0] else "no paired device online"

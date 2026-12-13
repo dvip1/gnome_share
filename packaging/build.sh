@@ -18,7 +18,7 @@ mkdir -p build/rpm-input
     sha256sum -c "$root/packaging/fedora45.sha256"
 )
 tar --exclude=__pycache__ -czf build/rpm-input/client.tar.gz \
-    meson.build LICENSE src/gnome_share data tests tools/droid.py
+    meson.build LICENSE src/gnome_share data tests tools/droid.py tools/check_devices.py
 rpmbuild -bb --define "_topdir $root/build/rpmbuild" \
     --define "_sourcedir $root/build/rpm-input" \
     --define "_tmppath $root/build" packaging/gnome-share.spec

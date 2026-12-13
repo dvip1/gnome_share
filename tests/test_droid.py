@@ -28,3 +28,16 @@ class EmulatorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             droid.run("tap", "OK")
         self.assertEqual(adb.call_count, 2)
+
+    @patch.object(droid, "adb", return_value="")
+    @patch("socket.socket")
+    @patch("subprocess.run")
+    @patch("subprocess.check_output", return_value="('local',)")
+    def test_discovery_without_cli(self, identity, run, socket, adb):
+        listener = socket.return_value.__enter__.return_value
+        listener.recv.return_value = b'{"type":"kdeconnect.identity","body":{"deviceId":"local","tcpPort":1716}}'
+        self.assertTrue(droid.discover()["announcement_sent"])
+        command = run.call_args.args[0]
+        self.assertEqual(command[0], "gdbus")
+        self.assertEqual(command[-1], "org.kde.kdeconnect.daemon.forceOnNetworkChange")
+        adb.assert_any_call("reverse", "--no-rebind", "tcp:1717", "tcp:1716")
