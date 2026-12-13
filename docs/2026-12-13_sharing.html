@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two ways to send a file · GNOME Share</title>
+<style>
+:root{--ink:#212633;--blue:#1554ad;--green:#116445;--line:#d6dce4;--muted:#515d70}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fb;color:var(--ink);font:17px/1.55 "Adwaita Sans",Cantarell,system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:30px 5% 52px}
+header,footer,.bar{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+small,footer,.caption{font-size:.88rem;color:var(--muted)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.035em;margin:0}
+h1{font-size:clamp(2.35rem,5vw,3.7rem);margin-top:38px}
+h2{font-size:1.75rem;margin-top:40px}
+p{margin:.65em 0;max-width:74ch}.lead{font-size:1.2rem;max-width:65ch}
+figure{margin:28px 0 0}
+.mock{display:grid;grid-template-columns:35% 65%;border:1px solid #c2c7cf;border-radius:19px;background:#fafafa;overflow:hidden;box-shadow:0 10px 27px #172e4e14;font-size:1rem}
+aside,.device{padding:18px 20px 26px}
+aside{background:#e8e9ed;border-right:1px solid var(--line)}
+.bar{justify-content:center;font-weight:750;margin-bottom:20px}
+button,.phone{display:flex;align-items:center;gap:13px;width:100%;border:0;border-radius:11px;text-align:left;padding:13px;font:inherit;color:inherit;background:#fff;line-height:1.35}
+button{cursor:pointer;font-weight:650;border:2px solid transparent}
+button:hover{background:#f3f8ff}
+button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:#edf5ff}
+#near[aria-pressed=true]{color:var(--green);border-color:var(--green);background:#f2fff7}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #843ac3;outline-offset:3px}
+button small,.phone small{display:block;font-weight:400;margin-top:3px}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{background:#d6d8df;margin-top:18px}
+.device{padding-inline:8%}
+.device>strong{display:block;margin-bottom:9px}
+#paired{box-shadow:0 1px 4px #13204224}
+figcaption{margin:12px 0}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:22px 0}
+.route{border-top:4px solid var(--line);padding-top:15px}
+.route.active{border-color:currentColor}
+.route:first-child{color:var(--blue)}.route:last-child{color:var(--green)}
+.route p,.route ol{color:var(--ink)}
+ol{padding-left:1.45em;margin:12px 0}li{padding:3px 0}
+li::marker{font-weight:bold}
+a{color:var(--blue);text-underline-offset:3px}
+nav{margin-top:18px;font-size:1rem}
+code{font-size:.9em;overflow-wrap:anywhere;background:#e8edf5;border-radius:4px;padding:1px 4px}
+#implementation h3,#packet h3{margin-top:28px;font-size:1.25rem}
+.wire{display:grid;grid-template-columns:1fr auto 1.25fr auto 1fr;align-items:center;gap:12px;margin:24px 0;padding:24px;background:#e2f1ec;border-radius:16px;text-align:center;color:#104f3d}
+.wire.proposed{background:#e5eefb;color:#164d91}
+.wire div{background:white;border-radius:10px;padding:17px 8px;font-weight:700}
+.wire small{display:block;font-weight:400}
+.wire span{font-size:.84rem;line-height:1.3}
+.wire span:after{content:"⟶";display:block;font-size:1.55rem}
+.steps{max-width:76ch}.steps li{padding:7px 0 7px 6px}.steps a{font-size:.92rem}
+dl{display:grid;grid-template-columns:8em 1fr;max-width:78ch}
+dt,dd{margin:0;padding:12px 0;border-top:1px solid var(--line)}
+dt{font-weight:700;color:var(--blue)}
+@media(max-width:800px){.wire{grid-template-columns:1fr;gap:5px;padding:14px}.wire span br{display:none}.wire span br:after{content:" "}.wire span:after{content:"↓"}dl{display:block}dt{padding-bottom:0}dd{border:0;padding-top:4px}}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:690px){main{padding-inline:6%}.mock,.flow{grid-template-columns:1fr}aside,.device{padding:16px}.bar{margin-bottom:12px}.phone{display:none}.flow{gap:14px}aside{border-right:0}.device>strong{display:none}}
+@media print{body{background:white;font-size:11pt}main{padding:0}h2{margin-top:20px}h2,h3{break-after:avoid}.wire,.flow,.mock{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>GNOME Share</strong><small>Design proposal · 13 December 2026</small></header>
+<h1>Two ways to send a file</h1>
+<p class="lead">Use <strong>Send File</strong> for the phone you’ve already paired. Use <strong>Quick Share</strong> when you want to pick someone nearby, even if you’ve never paired with them.</p>
+<nav><a href="#packet">How Packet works</a> &nbsp; · &nbsp; <a href="#implementation">Implementation plan</a></nav>
+<figure>
+<div class="mock" role="group" aria-label="Preview the proposed sharing controls">
+<aside>
+<div class="bar">GNOME Share</div>
+<button id="near" aria-pressed="false" aria-controls="hint">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 7a6.5 6.5 0 0 0 0 10m8-10a6.5 6.5 0 0 1 0 10M5 4a10.5 10.5 0 0 0 0 16M19 4a10.5 10.5 0 0 1 0 16"/></svg>
+<span>Quick Share…<small>Choose a nearby device</small></span></button>
+<div class="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 19h4"/></svg><span>Galaxy A34 5G<small>Connected</small></span></div>
+</aside>
+<div class="device">
+<div class="bar">Galaxy A34 5G</div><strong>Actions</strong>
+<button id="paired" aria-pressed="true" aria-controls="hint">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21H4V3h11l5 5v13h-4M12 21V10m-4 4 4-4 4 4"/></svg>
+<span>Send File…<small>To Galaxy A34 5G</small></span></button>
+<p id="hint" aria-live="polite">Choose a file. GNOME Share already knows the recipient because you selected your Galaxy.</p>
+</div>
+</div>
+<figcaption class="caption">Try either button in this preview. It won’t open an app or send a file. In the current build, Quick Share is in the main menu. I’d move it above the device list so it’s easy to find even without a paired phone.</figcaption>
+</figure>
+<div class="flow">
+<section class="route active"><h3>Send File via KDE Connect</h3>
+<ol><li>Select your connected phone.</li><li>Choose a local file. The existing pairing lets the phone receive it without a new approval for each send in the usual setup.</li><li>Check the phone’s download folder for the file.</li></ol>
+<p>Good for a screenshot or document you want on your own phone with very few taps.</p></section>
+<section class="route"><h3>Quick Share via Packet</h3>
+<ol><li>Enable Bluetooth and join the same Wi-Fi. Open Quick Share’s Receive screen on the phone.</li><li>Pick files from Downloads, then select the recipient in Packet. For other folders, use Packet’s own chooser.</li><li>Expect the recipient to accept. Follow the transfer in Packet.</li></ol>
+<p>Useful for a friend’s phone or a second route when a paired transfer fails. Packet doesn’t inherit your Galaxy pairing.</p></section>
+</div>
+<section id="packet">
+<h2>How Packet talks to Android</h2>
+<p><a href="https://flathub.org/en/apps/io.github.nozwock.Packet">Packet 0.7.3</a> is a Linux implementation of part of Android Quick Share. The GTK window handles user choices. A Rust library called <a href="https://github.com/nozwock/packet/blob/0.7.3/Cargo.toml#L13">rqs_lib</a> handles discovery, connections and file transfer. A compatible phone uses its built-in Quick Share receiver. It doesn’t need KDE Connect for this route.</p>
+<div class="wire" aria-label="Current transfer architecture">
+<div>GNOME Share<small>Chooses local files</small></div>
+<span>File paths <br>via D-Bus</span>
+<div>Packet + rqs_lib<small>Chooses the peer and sends</small></div>
+<span>File bytes <br>via Wi-Fi</span>
+<div>Android<small>Approves and saves</small></div>
+</div>
+<h3>Follow a video from laptop to phone</h3>
+<ol class="steps">
+<li><strong>Find nearby devices.</strong> Bluetooth Low Energy helps signal that someone is sharing. Packet also advertises and looks up the local service <code>_FC9F5ED42C8A._tcp.local.</code> using multicast DNS (mDNS). A resolved record supplies an address and port. The library checks whether it can reach that TCP endpoint. This explains why a phone can be physically close yet invisible on guest Wi-Fi. <a href="https://github.com/nozwock/rquickshare/blob/c9ac93f5584a4265e8da679ad689df5be1e80c6b/core_lib/src/lib.rs#L125-L167">Radio and network tasks</a> · <a href="https://github.com/nozwock/rquickshare/blob/c9ac93f5584a4265e8da679ad689df5be1e80c6b/core_lib/src/hdl/mdns_discovery.rs#L34-L85">Device lookup</a></li>
+<li><strong>Establish a session.</strong> After you choose a recipient, the peers communicate over TCP on the shared Wi-Fi network. They exchange UKEY2 handshake messages to derive session keys. The protocol encodes its messages using Protocol Buffers and protects subsequent transfer frames. A familiar device name alone doesn’t prove it’s your phone. Compare the verification code when both screens show one. <a href="https://github.com/nozwock/rquickshare/blob/c9ac93f5584a4265e8da679ad689df5be1e80c6b/core_lib/src/hdl/outbound.rs#L262-L310">Handshake source</a></li>
+<li><strong>Offer the file.</strong> The sender describes the file, including its name and size, before sending the video content. The receiver can accept or decline. A KDE Connect pairing has no role here. Google documents automatic acceptance for certain same-account transfers, but Packet cannot rely on that exception. <a href="https://github.com/nozwock/rquickshare/blob/c9ac93f5584a4265e8da679ad689df5be1e80c6b/core_lib/src/hdl/inbound.rs#L80-L104">Receiver decisions</a> · <a href="https://support.google.com/android/answer/9286773?hl=en">Android approval rules</a></li>
+<li><strong>Stream the bytes.</strong> In the version Packet pins, the sender reads up to <strong>512 KiB</strong> at a time. It puts each chunk’s byte offset in a payload frame, updates a running byte count and signals the end of the file. A 1 GiB video takes 2,048 full reads at that size. This lets the sender work through the video incrementally. An offset in a live session doesn’t guarantee a disconnected transfer can resume. <a href="https://github.com/nozwock/rquickshare/blob/c9ac93f5584a4265e8da679ad689df5be1e80c6b/core_lib/src/hdl/outbound.rs#L907-L1020">File transfer loop</a></li>
+</ol>
+</section>
+<section id="implementation">
+<h2>What I’d build into GNOME Share</h2>
+<p>Keep the paired-device button exactly where it is. Give Quick Share its own place above the device list. The two routes can share a file chooser, but each needs its own recipient selection and completion status.</p>
+<h3>Today · Let Packet handle the transfer</h3>
+<p>Our <a href="../src/gnome_share/packet.py">Python adapter</a> activates Packet through the desktop session bus. It checks for an enabled <code>send-files</code> action at <code>/io/github/nozwock/Packet/Share</code>, then passes an array of local paths. Only those paths cross D-Bus. Packet opens the files and handles the network connection. The Flatpak may lack permission to read files outside Downloads, so we offer Packet’s own chooser there.</p>
+<p>GNOME Share can say <strong>“Choose a recipient in Packet.”</strong> It cannot say “Delivered” based on that call. The <a href="https://github.com/nozwock/packet/blob/0.7.3/src/application.rs#L90-L145">GTK action</a> queues the list. Packet’s <a href="https://github.com/nozwock/packet/blob/0.7.3/src/dbus.rs">published D-Bus interface</a> exposes the device name and visibility. It gives us no transfer ID, peer list or progress stream.</p>
+<h3>Next · Verify the handoff on your Galaxy</h3>
+<p>First test a cold launch and an already-open Packet window. Check that a file from Downloads reaches the intended recipient, that declining leaves no new file and that the reverse direction works. Today, incoming Quick Share requests appear in Packet. Our previous mock tested only the desktop messages. This is the lowest-cost route to a working feature.</p>
+<h3>Later · Keep the whole experience in one window</h3>
+<p>I’d first ask Packet upstream for a supported transfer API. If that’s unavailable, I’d build a small optional Rust service around the same library. GNOME Share would stay a Python/GTK app. The service would run under your account, start on demand and handle Bluetooth, network traffic and file I/O. Running it alongside a second active Packet receiver could create duplicate targets, so only one receiver should advertise at a time.</p>
+<div class="wire proposed" aria-label="Proposed integrated architecture">
+<div>GNOME Share<small>Picker, consent and progress</small></div>
+<span>Requests <br>and events</span>
+<div>Rust service<small>rqs_lib and file I/O</small></div>
+<span>Quick Share <br>over Wi-Fi</span>
+<div>Android<small>Built-in receiver</small></div>
+</div>
+<p><strong>Proposed service contract</strong> · These names describe the interface I’d add. They aren’t existing Packet methods.</p>
+<dl>
+<dt>Discover</dt><dd>Start a short scan. Show peers as they appear and expire them when they leave. Bind selection to a temporary ID, never to a matching name.</dd>
+<dt>Send</dt><dd>Pass the selected peer ID and access to the chosen files. Return a transfer ID so one window can track multiple jobs. Avoid copying a large video to a staging folder.</dd>
+<dt>Receive</dt><dd>Offer a timed “Visible for 10 minutes” switch. Show the sender, names and total size. Wait for Accept or Decline. Check free space and avoid overwriting existing files.</dd>
+<dt>Track</dt><dd>Report waiting for approval, bytes transferred, cancellation, failure and completion. Publish a received file only after the full write succeeds. If the service disappears, show “Interrupted” and offer a manual retry.</dd>
+</dl>
+<p>Keep the Rust service optional so pairing, battery, ring and ordinary sharing still work without it. Test compatibility, update ownership and the library’s licensing before including it in a release.</p>
+</section>
+<section><h2>What about a large video?</h2>
+<p>If a paired send stalls, check the phone for an incomplete or duplicate file before trying Quick Share. Keep the original until you’ve checked the received copy. GNOME Share should always ask before switching methods because the recipient can change.</p>
+<p>We verified a 28-byte file in both directions with the emulator. A simulated Packet service accepted a file path. Neither test tells us which method handles a 1 GB video better. I’d compare repeated sends on the same Wi-Fi, measure transfer time separately from approval time and verify identical file contents.</p></section>
+
+<section><h2>Common commands for your Galaxy</h2>
+<p>In local build <strong>0.1.0-3</strong>, open the phone’s three-dot menu, choose <strong>Command Drafts</strong> and scroll to <strong>Common Commands</strong>. Pick a suggestion, review the command, change the name if you like and choose <strong>Save Draft</strong>.</p>
+<p>The 11 suggestions cover screen lock, suspend, speaker and microphone mute, volume, playback, track changes and brightness. The editor flags missing tools. Drafts stay on this computer. Your phone can’t run them yet.</p></section>
+<footer><a href="2026-12-13_sharing-agents.md">Technical guide for agents</a><a href="https://github.com/nozwock/packet#requirements">Packet requirements</a><a href="https://support.google.com/android/answer/9286773?hl=en">Android Quick Share</a></footer>
+</main>
+<script>
+const buttons = document.querySelectorAll('button');
+const routes = document.querySelectorAll('.route');
+const hint = document.getElementById('hint');
+const pairedText = hint.textContent;
+buttons.forEach(button => button.addEventListener('click', () => {
+  const nearby = button.id === 'near';
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  routes.forEach((r,i) => r.classList.toggle('active', i === Number(nearby)));
+  hint.textContent = nearby ? 'Packet asks you to choose a nearby recipient. The selected Galaxy won’t be picked automatically.' : pairedText;
+}));
+</script>
+</body></html>

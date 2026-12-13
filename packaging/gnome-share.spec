@@ -6,7 +6,7 @@
 %global backend 26.12.0-1.fc45
 Name:           gnome-share
 Version:        0.1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        GNOME device sharing with a minimal KDE Connect service
 License:        GPL-3.0-or-later AND GPL-2.0-or-later
 Source0:        client.tar.gz
@@ -72,6 +72,9 @@ meson test -C out --print-errorlogs
 %{_datadir}/knotifications6/kdeconnect.notifyrc
 
 %changelog
+* Sun Dec 13 2026 GNOME Share contributors - 0.1.0-3
+- Offer editable command suggestions for paired devices.
+
 * Sun Dec 13 2026 GNOME Share contributors - 0.1.0-2
 - Add opt-in clipboard compatibility, Packet handoff and command drafts.
 

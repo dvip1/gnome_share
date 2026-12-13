@@ -26,14 +26,14 @@ Build as a regular user, then install the unsigned RPM.
 
 ```sh
 make build
-sudo dnf install ./dist/gnome-share-0.1.0-2.fc45.x86_64.rpm
+sudo dnf install ./dist/gnome-share-0.1.0-3.fc45.x86_64.rpm
 ```
 
 Open GNOME Share and KDE Connect on your phone on the same network.
 Keep GNOME Share open for pairing requests. Compare the keys on both
 screens before accepting. Press Ctrl+R or F5 to refresh the device list.
 
-## New in the local 0.1.0-2 build
+## New in the local 0.1.0-3 build
 
 - **Receive Shared Text…** in the main menu lets the packaged device service
   use XWayland. Save, sign out and back in, then share text from Android
@@ -45,18 +45,20 @@ screens before accepting. Press Ctrl+R or F5 to refresh the device list.
   folders use **Open Packet** and its own chooser. The handoff passed with a
   mock service. Physical Android transfers still need verification.
 - **Command Drafts…** in a paired device’s menu lets you prepare names and
-  shell commands offline. Drafts stay in your local GNOME Share configuration
-  directory after unpairing. They cannot run on a phone’s request. Delete
+  shell commands offline. Choose a preset for screen lock, suspend, audio,
+  media playback or brightness, then review it before saving. Drafts stay in
+  your local GNOME Share configuration directory after unpairing. They cannot run on a phone’s request. Delete
   unwanted drafts before unpairing and keep secrets out of commands.
 
-Demo mode disables these actions. See the [test report](docs/2026-12-13_feature-loop.md).
+Demo mode disables these actions. See the [sharing guide](docs/2026-12-13_sharing.html)
+and [previous test report](docs/2026-12-13_feature-loop.md).
 
 ## Done
 
 - Bundled the on-demand KDE Connect service and three plugins in one RPM.
   GNOME Share is the only launcher. Pairing requests appear in the window
   and KDE Connect popups are off by default.
-- Passed 45 tests and the RPM audit. Verified installation and reboot in a
+- Passed 46 tests and the RPM audit. Verified installation and reboot in a
   [GNOME Wayland VM](docs/2026-12-13_gnome-vm.md).
 - Verified pairing across reboots, cancellation, rejection, unpairing,
   battery updates, reconnection, desktop-to-phone text, files both ways

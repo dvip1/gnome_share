@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """User controls for the packaged daemon and local command drafts."""
 import os
+from shutil import which
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -71,6 +72,25 @@ def clipboard_dialog(window):
     dialog.present(window)
 
 
+# Display these as editable suggestions only. Never run a preset on selection.
+PRESETS = (
+    ("Lock Screen", "gdbus call --session --dest org.gnome.ScreenSaver "
+                    "--object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.Lock",
+     "Lock the current GNOME session."),
+    ("Suspend", "systemctl suspend", "Put this computer to sleep. The phone will disconnect."),
+    ("Mute or Unmute Speakers", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "Toggle output audio."),
+    ("Mute or Unmute Microphone", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+     "Toggle the default microphone, including during calls."),
+    ("Volume Up", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+", "Raise volume by 5%, up to 100%."),
+    ("Volume Down", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "Lower volume by 5%."),
+    ("Play or Pause", "playerctl play-pause", "Toggle media playback."),
+    ("Next Track", "playerctl next", "Skip to the next track."),
+    ("Previous Track", "playerctl previous", "Go back one track."),
+    ("Brightness Up", "brightnessctl -c backlight set +10%", "Raise display brightness by 10%."),
+    ("Brightness Down", "brightnessctl -c backlight -n 1 set 10%-", "Dim the display without turning it off."),
+)
+
+
 class DraftDialog(Adw.PreferencesDialog):
     def __init__(self, device, store=None):
         super().__init__(title="Command Drafts")
@@ -79,13 +99,14 @@ class DraftDialog(Adw.PreferencesDialog):
         self.commands = self.store.load(device.id)
         self.page = Adw.PreferencesPage()
         self.add(self.page)
-        self.group = None
+        self.group = self.suggestions = None
         self.device_name = device.name
         self.refresh_rows()
 
     def refresh_rows(self):
         if self.group:
             self.page.remove(self.group)
+            self.page.remove(self.suggestions)
         self.group = Adw.PreferencesGroup(
             title=GLib.markup_escape_text(self.device_name),
             description="Saved only on this computer. Your phone can’t run these drafts yet. "
@@ -102,11 +123,32 @@ class DraftDialog(Adw.PreferencesDialog):
         add.connect("activated", lambda _: self.edit())
         self.group.add(add)
 
-    def edit(self, item=None):
+        self.suggestions = Adw.PreferencesGroup(
+            title="Common Commands", description="Choose a suggestion to review and save as a draft.")
+        self.page.add(self.suggestions)
+        names = {c.name.casefold() for c in self.commands}
+        commands = {c.command.strip() for c in self.commands}
+        self.suggestions.set_visible(False)
+        for title, text, description in PRESETS:
+            if title.casefold() in names or text in commands:
+                continue
+            program = text.split()[0]
+            if not which(program):
+                description += f" Requires {program}, which isn’t installed."
+            row = Adw.ActionRow(title=title, subtitle=description, activatable=True, use_markup=False)
+            row.add_suffix(Gtk.Image.new_from_icon_name("list-add-symbolic"))
+            row.connect("activated", self._suggest, title, text)
+            self.suggestions.add(row)
+            self.suggestions.set_visible(True)
+
+    def _suggest(self, _, title, text):
+        self.edit(preset=(title, text))
+
+    def edit(self, item=None, *, preset=("", "")):
         dialog = Adw.AlertDialog(heading="Edit Command" if item else "Add Command")
         fields = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        name = Adw.EntryRow(title="Name", text=item.name if item else "")
-        shell = Adw.EntryRow(title="Shell command", text=item.command if item else "")
+        name = Adw.EntryRow(title="Name", text=item.name if item else preset[0])
+        shell = Adw.EntryRow(title="Shell command", text=item.command if item else preset[1])
         fields.append(name)
         fields.append(shell)
         dialog.set_extra_child(fields)
