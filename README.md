@@ -26,19 +26,37 @@ Build as a regular user, then install the unsigned RPM.
 
 ```sh
 make build
-sudo dnf install ./dist/gnome-share-0.1.0-1.fc45.x86_64.rpm
+sudo dnf install ./dist/gnome-share-0.1.0-2.fc45.x86_64.rpm
 ```
 
 Open GNOME Share and KDE Connect on your phone on the same network.
 Keep GNOME Share open for pairing requests. Compare the keys on both
 screens before accepting. Press Ctrl+R or F5 to refresh the device list.
 
+## New in the local 0.1.0-2 build
+
+- **Receive Shared Text…** in the main menu lets the packaged device service
+  use XWayland. Save, sign out and back in, then share text from Android
+  through KDE Connect and paste it in GNOME. This worked in the Android lab.
+  X11 apps have less isolation. To revert, turn it off and sign in again.
+  Automatic clipboard sync remains disabled.
+- **Quick Share…** opens [Packet](https://flathub.org/en/apps/io.github.nozwock.Packet).
+  Select files in Downloads, then choose the recipient in Packet. For other
+  folders use **Open Packet** and its own chooser. The handoff passed with a
+  mock service. Physical Android transfers still need verification.
+- **Command Drafts…** in a paired device’s menu lets you prepare names and
+  shell commands offline. Drafts stay in your local GNOME Share configuration
+  directory after unpairing. They cannot run on a phone’s request. Delete
+  unwanted drafts before unpairing and keep secrets out of commands.
+
+Demo mode disables these actions. See the [test report](docs/2026-12-13_feature-loop.md).
+
 ## Done
 
 - Bundled the on-demand KDE Connect service and three plugins in one RPM.
   GNOME Share is the only launcher. Pairing requests appear in the window
   and KDE Connect popups are off by default.
-- Passed 19 tests and the RPM audit. Verified installation and reboot in a
+- Passed 45 tests and the RPM audit. Verified installation and reboot in a
   [GNOME Wayland VM](docs/2026-12-13_gnome-vm.md).
 - Verified pairing across reboots, cancellation, rejection, unpairing,
   battery updates, reconnection, desktop-to-phone text, files both ways
@@ -46,8 +64,8 @@ screens before accepting. Press Ctrl+R or F5 to refresh the device list.
 
 ## Still to do
 
-- Confirm Android-to-GNOME text reaches the daemon, then investigate why
-  GTK found no compatible clipboard format on Wayland.
+- Test native Wayland clipboard publication and design per-device opt-in
+  before enabling clipboard sync or command execution.
 - Complete a send through the native file chooser. Test large files,
   service restarts mid-transfer, physical Wi-Fi loss and audible ringing.
 - Check narrow windows, keyboard focus and Ctrl+Q.

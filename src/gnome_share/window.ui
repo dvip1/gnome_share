@@ -2,11 +2,23 @@
 <interface>
   <menu id="primary">
     <item>
+      <attribute name="label">Quick Share…</attribute>
+      <attribute name="action">win.quick-share</attribute>
+    </item>
+    <item>
+      <attribute name="label">Receive Shared Text…</attribute>
+      <attribute name="action">win.clipboard</attribute>
+    </item>
+    <item>
       <attribute name="label">About GNOME Share</attribute>
       <attribute name="action">win.about</attribute>
     </item>
   </menu>
   <menu id="device_menu">
+    <item>
+      <attribute name="label">Command Drafts…</attribute>
+      <attribute name="action">win.commands</attribute>
+    </item>
     <item>
       <attribute name="label">Unpair Device…</attribute>
       <attribute name="action">win.unpair</attribute>

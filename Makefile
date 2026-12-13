@@ -7,5 +7,5 @@ test:
 
 .PHONY: integration
 integration: build
-	podman build -f packaging/lab/Containerfile -t localhost/gnome-share-test:45 dist
+	podman build --build-arg RPM="$$(rpmspec -q --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm' packaging/gnome-share.spec)" -f packaging/lab/Containerfile -t localhost/gnome-share-test:45 dist
 	bash packaging/lab/test.sh localhost/gnome-share-test:45

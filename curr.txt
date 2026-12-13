@@ -8,9 +8,11 @@
 
 -1  Headless VM and GnomeShareTest passed key-verified pairing, reboot persistence, live battery and reconnect, outbound text, two-way file bytes, virtual ring, chooser cancellation and offline guard, unpair, cancel and decline. Both guests stopped. See docs/2026-12-13_headless-pair.md.
 
-X  The user reports the GNOME Share RPM is working on their laptop without a reboot. Existing Galaxy pairing continuity was not separately confirmed. Leave the working installation intact. Start with docs/2026-12-13_handoff.md.
+Previous  The user reports the GNOME Share RPM is working on their laptop without a reboot. Existing Galaxy pairing continuity was not separately confirmed. Leave the working installation intact. Start with docs/2026-12-13_handoff.md.
 
-+1  Investigate Android-to-GNOME text. The unlocked, focused GTK reader found no compatible clipboard format. kdeconnectd logged WaylandClipboard initialization failure and Qt fallback.
+X  Local RPM 0.1.0-2 passes 45 tests. Opt-in Receive Shared Text verified on Android and Fedora VM via XWayland. Packet handoff tested with a mock. Command drafts stay local. Host installation unchanged. See docs/2026-12-13_feature-loop.md.
+
++1  Test physical Packet compatibility, native Wayland text reception and safe per-peer command activation and revocation. Keep automatic clipboard sync disabled pending opt-in.
 
 +2  Verify a complete send through the native file chooser, larger transfers, physical Wi-Fi loss and hardware audio. Coordinate before actions on personal devices.
 

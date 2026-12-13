@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GNOME Share • Project status • 13 December 2026</title>
+<style>
+body{margin:auto;max-width:960px;padding:4vw 5vw 6vw;color:#202934;background:#f7f8fa;font:17px/1.55 system-ui,sans-serif}
+header{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:2em}
+img{width:100%}h1,h2,h3{line-height:1.18;letter-spacing:-.025em}h1{font-size:2.5em;margin:.35em 0}h2{margin:1.5em 0 .6em}h3{margin:.35em 0}small,a{color:#205794}small{font-weight:bold;letter-spacing:.06em}
+article,section{background:white;padding:1em 1.3em;border:1px solid #dde2e8;border-radius:16px}article{border-left:5px solid #b73e36;margin:1.3em 0}p{margin:.55em 0}section{display:grid;grid-template-columns:12em auto;gap:0 1em}b,section p{padding:.8em 0;margin:0;border-bottom:1px solid #e6e9eb}b{color:#136644}section :nth-last-child(-n+2){border:0}li{margin:.55em 0}footer{margin-top:2em;border-top:1px solid #ccd4dd;padding-top:1em;font-size:.9em}
+@media(max-width:720px){header,section{display:block}b{display:block;padding-bottom:0;border:0}h1{font-size:2em}}@media print{body{font-size:11pt;padding:0}article,li{break-inside:avoid}}
+</style>
+<header><div><small>GNOME SHARE &nbsp; / &nbsp; 13 DEC 2026</small>
+<h1>What works so far?</h1>
+<p>You reported that the installed app works on your laptop without a reboot. The screenshot shows your Galaxy A34 5G connected and charging at 84%.</p>
+<p>The strongest evidence for individual features comes from a Fedora 45 GNOME desktop and an Android 14 emulator. We haven’t checked every action on your Galaxy.</p></div>
+<img src="gnome-share.png" alt="Galaxy A34 5G connected in GNOME Share, with Send File, Share Text and Ring Phone available"></header>
+<article><h3>Incoming text works with an optional setting</h3>
+<p><strong>Automatic sync</strong> is missing from the RPM. It bundles the Share plugin but leaves out the separate Clipboard plugin. Android also limits background access to copied text.</p>
+<p><strong>Manual sharing from Android</strong> reached the desktop clipboard code. On GNOME Wayland the new text never appeared. Switching just the guest daemon to XWayland delivered the exact test phrase. Switching back left the previous phrase in place.</p>
+<p>The local 0.1.0-2 RPM adds <strong>Receive Shared Text</strong> to the main menu. Enable XWayland and sign out and back in. The Android lab verified the exact phrase arrived. This setting reduces isolation from X11 apps. Your laptop installation hasn’t been changed. <a href="2026-12-13_clipboard-analysis.md">Read the experiment and proposed fix</a>.</p></article>
+<h2>What you can try in the new build</h2>
+<section>
+<b>Run Commands</b><p>Use <strong>Command Drafts</strong> in the device menu to add, edit and delete local commands. Two isolated desktops ran a test command after pairing and after restart. The regular package still keeps phone-triggered execution disabled. <a href="2026-12-13_commands-plan.md">Command setup plan</a></p>
+<b>Android Quick Share</b><p>Use <strong>Quick Share</strong> in the main menu to open Packet or hand off files from Downloads. A mock service accepted the files. Galaxy transfers remain unverified. <a href="2026-12-13_packet-plan.md">Packet integration plan</a></p>
+</section>
+<h2>What passed in the lab</h2>
+<section>
+<b>Setup and startup</b><p>The Fedora package installed cleanly. GNOME showed one launcher, and the app opened after a reboot and a cold start. No desktop notification requests were observed at startup.</p>
+<b>Pairing</b><p>The verification codes matched. The devices stayed paired across a desktop reboot after rediscovery. Cancelling, declining and removing a pairing also worked.</p>
+<b>Battery and reconnect</b><p>The display tracked charging changes. When the Android app stopped, the desktop hid unavailable actions. Restarting it restored the actions and kept the same device selected.</p>
+<b>Desktop → phone text</b><p>The Android clipboard showed the exact phrase sent from GNOME Share.</p>
+<b>Files both ways</b><p>A 28-byte text file with spaces in its name arrived unchanged on Android and came back intact to Downloads. The file picker also cancelled cleanly and blocked sending after the phone went offline.</p>
+<b>Ring Phone</b><p>The emulator started the alarm and stopped it when “Found it” was tapped. Audio was disabled, so this confirms the controls only.</p>
+</section>
+<h2>What still needs a real-world check</h2>
+<ol>
+<li><strong>Sending files from the window.</strong> Finish a send through the GNOME file picker while connected. Compare the received file with the original, then repeat with a large file.</li>
+<li><strong>Network interruptions.</strong> Check discovery on ordinary Wi-Fi, disconnect and reconnect the phone, then test a service restart during a transfer. The lab used forwarded connections.</li>
+<li><strong>Everyday use.</strong> Listen for the ring on a physical phone. Check narrow windows, keyboard navigation, focus and Ctrl+Q.</li>
+</ol>
+<h2>Before wider release</h2>
+<p>The local Fedora 45 package bundles the KDE Connect service and conflicts with Fedora’s full KDE Connect package. Test switching between them and rolling back in a virtual machine, checking that pairings and preferences survive. Whether your existing Galaxy pairing survived installation is still unconfirmed.</p>
+<p>The current build is unsigned. Distribution still needs package signing, corresponding source code and a plan for keeping the bundled service updated.</p>
+<footer><strong>All 45 automated tests passed</strong> on 13 December, including the demo window and pairing prompt. These checks cover the app separately from the phone experiments.</footer>
+<p><a href="2026-12-13_handoff.md">Laptop notes</a> · <a href="2026-12-13_feature-loop.md">New build results</a> · <a href="2026-12-13_headless-pair.md">Android test results</a> · <a href="2026-12-13_gnome-vm.md">Desktop tests</a> · <a href="2026-12-13_backend-rpm.md">Packaging notes</a></p>
+</html>

@@ -3,7 +3,9 @@ from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
-from . import APP_ID
+from . import APP_ID, packet
+from .commands import CommandError
+from .preferences import DraftDialog, clipboard_dialog
 from .model import Device
 
 ICONS = {"tablet": "tablet", "desktop": "computer", "laptop": "computer",
@@ -57,10 +59,13 @@ class Window(Adw.ApplicationWindow):
             self.sidebar.set_title("GNOME Share (Demo)")
             self.set_title("GNOME Share (Demo)")
         for name, handler in [("refresh", self._refresh), ("unpair", self._unpair),
-                              ("about", self._about)]:
+                              ("quick-share", self._quick_share), ("commands", self._commands),
+                              ("clipboard", self._clipboard), ("about", self._about)]:
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", handler)
             self.add_action(action)
+            if demo and name in ("quick-share", "commands", "clipboard"):
+                action.set_enabled(False)
         self.connect("close-request", self._close)
         self.client.start()
 
@@ -74,6 +79,63 @@ class Window(Adw.ApplicationWindow):
             self.client.start()
         else:
             self.client.refresh()
+
+    def _commands(self, *_):
+        device = self.client.devices.get(self.selected)
+        if device and device.paired:
+            try:
+                DraftDialog(device).present(self)
+            except CommandError as error:
+                self.notify_user(str(error))
+
+    def _clipboard(self, *_):
+        if not Path("/usr/libexec/gnome-share-clipboard-backend").is_file():
+            self.notify_user("This option needs the updated GNOME Share RPM.")
+            return
+        clipboard_dialog(self)
+
+    def _quick_share(self, *_):
+        if not packet.available():
+            dialog = Adw.AlertDialog(heading="Get Packet",
+                                     body="Install Packet to use Android Quick Share on this computer.")
+            dialog.set_extra_child(Gtk.LinkButton(
+                uri="https://flathub.org/en/apps/io.github.nozwock.Packet",
+                label="View Packet on Flathub"))
+            dialog.add_response("close", "Close")
+            dialog.present(self)
+            return
+        dialog = Adw.AlertDialog(
+            heading="Quick Share",
+            body="Choose a recipient in Packet. Turn on Bluetooth and connect both devices "
+                 "to the same Wi-Fi network. For files outside Downloads, open Packet directly.")
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("open", "Open Packet")
+        dialog.add_response("choose", "Choose Files…")
+        dialog.set_response_appearance("choose", Adw.ResponseAppearance.SUGGESTED)
+
+        def respond(_, response):
+            if response == "choose":
+                Gtk.FileDialog(title="Quick Share").open_multiple(self, None, self._packet_files)
+            elif response == "open":
+                try:
+                    packet.launch(self.get_display().get_app_launch_context())
+                except packet.PacketError as error:
+                    self.notify_user(str(error))
+
+        dialog.connect("response", respond)
+        dialog.present(self)
+
+    def _packet_files(self, dialog, result):
+        if self.closed:
+            return
+        try:
+            files = dialog.open_multiple_finish(result)
+        except GLib.Error as error:
+            if not error.matches(Gtk.DialogError.quark(), Gtk.DialogError.DISMISSED):
+                self.notify_user("Couldn’t open the selected files.")
+            return
+        packet.send_files(list(files), lambda error: self.notify_user(
+            str(error) if error else "Choose a recipient in Packet."))
 
     def _about(self, *_):
         Adw.AboutDialog(application_name="GNOME Share", developer_name="dvip1",

@@ -1,0 +1,40 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Start only the bundled KDE Connect daemon with an optional X11 backend."""
+
+import os
+from pathlib import Path
+import sys
+
+DAEMON = "/usr/bin/kdeconnectd"
+
+
+def preference_path(environ):
+    config = environ.get("XDG_CONFIG_HOME", "")
+    if not config or not os.path.isabs(config):
+        config = os.path.join(environ.get("HOME", str(Path.home())), ".config")
+    return Path(config) / "gnome-share" / "clipboard-backend"
+
+
+def use_x11(environ):
+    try:
+        # Bound input; malformed preferences should leave the normal backend alone.
+        with preference_path(environ).open("rb") as config:
+            selected = config.read(33)
+    except OSError:
+        return False
+    return selected in (b"x11", b"x11\n")
+
+
+def main():
+    if use_x11(os.environ) and os.environ.get("WAYLAND_DISPLAY"):
+        if os.environ.get("DISPLAY"):
+            os.environ["QT_QPA_PLATFORM"] = "xcb;wayland"
+        else:
+            print("GNOME Share: X11 clipboard backend requested but DISPLAY is unavailable; using the default backend.",
+                  file=sys.stderr)
+    os.execv(DAEMON, [DAEMON, *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    main()

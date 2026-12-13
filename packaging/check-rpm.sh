@@ -19,3 +19,6 @@ events=$(rpm2cpio "$rpmfile" | cpio -i --quiet --to-stdout ./usr/share/knotifica
 grep -Fxq '[Event/pairingRequest]' <<<"$events"
 awk '/^\[Event\//{events++} /^Action=/{if ($0 != "Action=None") exit 1; actions++}
      END {if (!events || actions != events) exit 1}' <<<"$events"
+grep -Fxq '/usr/libexec/gnome-share-clipboard-backend' <<<"$files"
+service=$(rpm2cpio "$rpmfile" | cpio -i --quiet --to-stdout ./usr/share/dbus-1/services/org.kde.kdeconnect.service)
+grep -Fxq 'Exec=/usr/libexec/gnome-share-clipboard-backend' <<<"$service"

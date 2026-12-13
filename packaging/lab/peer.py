@@ -95,6 +95,11 @@ def main(side, stage):
     def device():
         return client.devices.get(peer)
 
+    check_commands = Path("/lab/test-commands").exists()
+    if check_commands:
+        import commands
+        if side == "a" and stage == "fresh":
+            commands.prepare(peer)
     call("forceOnNetworkChange")
     wait(lambda: device() and device().reachable, "discovery")
     if stage == "restart":
@@ -113,6 +118,8 @@ def main(side, stage):
             client.perform(peer, "acceptPairing")
     wait(lambda: device().paired and device().allows("shareText") and device().allows("shareUrl"),
          "paired actions")
+    if check_commands:
+        commands.exercise(side, bus, peer, wait, exchange)
     marker = "GNOME Share " + stage
     path = Path.home() / "Downloads" / (marker + ".txt")
     if side == "a":
